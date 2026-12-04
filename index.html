@@ -7,68 +7,52 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Santa">
-<meta name="theme-color" content="#0b1a3a">
+<meta name="theme-color" content="#0a0f1f">
 <title>Call Santa</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎅</text></svg>">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; overflow: hidden; }
   body {
-    font-family: "Trebuchet MS", "Avenir Next", system-ui, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
     color: #fff;
-    background: radial-gradient(ellipse at 50% 0%, #1f3d7a 0%, #0b1a3a 55%, #050b1c 100%);
+    background: linear-gradient(180deg, #16203d 0%, #0a0f1f 60%, #05070f 100%);
     display: flex; flex-direction: column; align-items: center;
     padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
     user-select: none; -webkit-user-select: none;
   }
-  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
-  .ground {
-    position: fixed; left: -10%; right: -10%; bottom: -40px; height: 120px; z-index: 0;
-    background: #eef4ff; border-radius: 50% 50% 0 0 / 60px 60px 0 0;
-    box-shadow: 0 -10px 40px rgba(255,255,255,.25);
-  }
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5; }
   main {
     position: relative; z-index: 1; flex: 1; width: 100%; max-width: 480px;
-    display: flex; flex-direction: column; align-items: center; justify-content: space-evenly;
-    padding-bottom: 70px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 9vh 0 7vh;
   }
-  h1 {
-    font-size: clamp(30px, 9vw, 44px); letter-spacing: 1px; text-align: center;
-    text-shadow: 0 3px 0 #a5121b, 0 6px 18px rgba(0,0,0,.4);
+  .caller { text-align: center; }
+  .caller .name { font-size: clamp(32px, 9vw, 40px); font-weight: 300; letter-spacing: .5px; }
+  .caller .sub { margin-top: 6px; font-size: clamp(16px, 4.5vw, 18px); color: rgba(255,255,255,.6); min-height: 1.3em; font-variant-numeric: tabular-nums; }
+  .orb-wrap { position: relative; width: min(70vw, 290px); aspect-ratio: 1; }
+  #orb { width: 100%; height: 100%; display: block; border-radius: 50%; }
+  .orb-glow {
+    position: absolute; inset: -14%; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, rgba(255,120,60,.35) 0%, rgba(255,120,60,0) 65%);
+    opacity: .5; transition: opacity .5s;
   }
-  .santa-wrap { position: relative; width: min(72vw, 300px); aspect-ratio: 1; }
-  .halo {
-    position: absolute; inset: -6%; border-radius: 50%;
-    background: radial-gradient(circle, rgba(255,215,120,.45) 0%, rgba(255,215,120,0) 70%);
-    opacity: 0; transition: opacity .4s;
-  }
-  body.speaking .halo { opacity: 1; animation: pulse 1.2s ease-in-out infinite; }
-  body.listening .halo { opacity: .6; background: radial-gradient(circle, rgba(120,220,255,.45) 0%, rgba(120,220,255,0) 70%); animation: pulse 2s ease-in-out infinite; }
-  @keyframes pulse { 50% { transform: scale(1.06); } }
-  .santa { width: 100%; height: 100%; display: block; }
-  body.idle .santa { animation: bob 3s ease-in-out infinite; }
-  @keyframes bob { 50% { transform: translateY(-6px) rotate(-1.5deg); } }
-  #eyes { transform-origin: 150px 140px; animation: blink 4.5s infinite; }
-  @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
-  #status {
-    font-size: clamp(18px, 5.5vw, 24px); min-height: 1.4em; text-align: center;
-    background: rgba(255,255,255,.12); padding: 8px 20px; border-radius: 999px;
-  }
+  body.speaking .orb-glow { opacity: 1; }
+  .controls { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .btn {
-    width: min(42vw, 170px); aspect-ratio: 1; border-radius: 50%; border: none; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-    color: #fff; font: inherit; font-size: clamp(16px, 4.8vw, 20px); font-weight: bold;
+    width: 84px; height: 84px; border-radius: 50%; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
     transition: transform .15s, background .3s;
   }
-  .btn:active { transform: scale(.94); }
-  .btn svg { width: 46%; height: 46%; }
-  #call { background: #1fa64a; box-shadow: 0 8px 0 #12722f, 0 14px 30px rgba(0,0,0,.4); animation: ring 2.4s ease-in-out infinite; }
-  @keyframes ring { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(-8deg); } 80% { transform: rotate(8deg); } 85% { transform: rotate(-6deg); } 90% { transform: rotate(6deg); } }
-  #call.connecting { background: #e0a200; box-shadow: 0 8px 0 #9a6f00, 0 14px 30px rgba(0,0,0,.4); animation: none; }
-  #call.active { background: #d7262f; box-shadow: 0 8px 0 #8d141a, 0 14px 30px rgba(0,0,0,.4); animation: none; }
+  .btn:active { transform: scale(.92); }
+  .btn svg { width: 38px; height: 38px; transition: transform .3s; }
+  #call { background: #30c45a; }
+  #call.connecting { background: #e0a200; }
+  #call.active { background: #ff3b30; }
   #call.active svg { transform: rotate(135deg); }
+  .btn-label { font-size: 15px; color: rgba(255,255,255,.75); }
   #setup {
-    position: fixed; inset: 0; z-index: 10; background: rgba(5,11,28,.92);
+    position: fixed; inset: 0; z-index: 10; background: rgba(5,7,15,.94);
     display: none; align-items: center; justify-content: center; padding: 24px;
   }
   #setup.show { display: flex; }
@@ -78,61 +62,30 @@
   #setup input { width: 100%; padding: 12px; font-size: 15px; border: 2px solid #c8d0e6; border-radius: 10px; margin-bottom: 12px; }
   #setup button { width: 100%; padding: 12px; font-size: 16px; font-weight: bold; border: none; border-radius: 10px; background: #d7262f; color: #fff; }
   #setup .err { color: #d7262f; font-size: 13px; min-height: 1em; margin-bottom: 8px; }
-  .gear { position: fixed; top: calc(env(safe-area-inset-top) + 10px); right: 12px; z-index: 5; background: none; border: none; font-size: 20px; opacity: .25; }
+  .gear { position: fixed; top: calc(env(safe-area-inset-top) + 10px); right: 12px; z-index: 5; background: none; border: none; font-size: 18px; opacity: .2; }
 </style>
 </head>
 <body class="idle">
 <canvas id="snow"></canvas>
-<div class="ground"></div>
 <button class="gear" id="gear" aria-label="Settings">⚙️</button>
 
 <main>
-  <h1>Call Santa!</h1>
-
-  <div class="santa-wrap">
-    <div class="halo"></div>
-    <svg class="santa" viewBox="0 0 300 300" aria-hidden="true">
-      <!-- hat -->
-      <path d="M70 118 C 80 40, 190 20, 232 70 C 250 92, 262 118, 258 150 L 236 150 C 232 120, 220 100, 205 92 C 190 110, 150 112, 70 118 Z" fill="#d7262f"/>
-      <path d="M205 92 C 225 98, 246 122, 252 150" fill="none" stroke="#a5121b" stroke-width="4" opacity=".5"/>
-      <circle cx="252" cy="158" r="20" fill="#fff"/>
-      <!-- face -->
-      <ellipse cx="150" cy="150" rx="68" ry="62" fill="#f6c9a8"/>
-      <!-- cheeks -->
-      <circle cx="108" cy="162" r="14" fill="#f19a8e" opacity=".7"/>
-      <circle cx="192" cy="162" r="14" fill="#f19a8e" opacity=".7"/>
-      <!-- eyes -->
-      <g id="eyes">
-        <ellipse cx="124" cy="140" rx="8" ry="10" fill="#2a1a12"/>
-        <ellipse cx="176" cy="140" rx="8" ry="10" fill="#2a1a12"/>
-        <circle cx="127" cy="136" r="3" fill="#fff"/>
-        <circle cx="179" cy="136" r="3" fill="#fff"/>
-      </g>
-      <!-- brows -->
-      <path d="M108 120 Q124 108 140 118" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/>
-      <path d="M160 118 Q176 108 192 120" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/>
-      <!-- beard -->
-      <path d="M78 160 C 70 220, 110 280, 150 284 C 190 280, 230 220, 222 160 C 210 190, 190 200, 150 200 C 110 200, 90 190, 78 160 Z" fill="#fff"/>
-      <circle cx="92" cy="222" r="18" fill="#fff"/><circle cx="208" cy="222" r="18" fill="#fff"/>
-      <circle cx="118" cy="262" r="18" fill="#fff"/><circle cx="182" cy="262" r="18" fill="#fff"/>
-      <circle cx="150" cy="274" r="18" fill="#fff"/>
-      <!-- mouth -->
-      <ellipse id="mouth" cx="150" cy="208" rx="16" ry="4" fill="#7a2230"/>
-      <!-- mustache -->
-      <path d="M150 182 C 132 168, 100 172, 94 194 C 112 188, 130 196, 150 192 C 170 196, 188 188, 206 194 C 200 172, 168 168, 150 182 Z" fill="#fff" stroke="#e3e8f2" stroke-width="2"/>
-      <!-- nose -->
-      <ellipse cx="150" cy="168" rx="14" ry="12" fill="#ee8a7a"/>
-      <!-- hat brim -->
-      <rect x="62" y="104" width="176" height="30" rx="15" fill="#fff"/>
-    </svg>
+  <div class="caller">
+    <div class="name">Santa Claus 🎅</div>
+    <div class="sub" id="status">North Pole</div>
   </div>
 
-  <div id="status">Tap the phone to call Santa</div>
+  <div class="orb-wrap">
+    <div class="orb-glow"></div>
+    <canvas id="orb"></canvas>
+  </div>
 
-  <button class="btn" id="call" aria-label="Call Santa">
-    <svg viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>
-    <span id="callLabel">Call</span>
-  </button>
+  <div class="controls">
+    <button class="btn" id="call" aria-label="Call Santa">
+      <svg viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>
+    </button>
+    <div class="btn-label" id="callLabel">Call</div>
+  </div>
 </main>
 
 <div id="setup">
@@ -146,11 +99,11 @@
 </div>
 
 <script type="module">
-// ---- Config: paste your agent ID here, or pass ?agent_id=... in the URL, or use the setup dialog ----
+// ---- Config: agent ID (can be overridden with ?agent_id=... or the ⚙️ dialog) ----
 const HARDCODED_AGENT_ID = "agent_0401m90ftj1efy3s8hgwged21yrs";
 
 const $ = (id) => document.getElementById(id);
-const statusEl = $("status"), callBtn = $("call"), callLabel = $("callLabel"), mouth = $("mouth");
+const statusEl = $("status"), callBtn = $("call"), callLabel = $("callLabel");
 const STORE_KEY = "santa_agent_id";
 
 function store(k, v) { try { localStorage.setItem(k, v); } catch {} }
@@ -166,12 +119,10 @@ function extractAgentId(text) {
   if (/^[A-Za-z0-9_\-]{10,}$/.test(text)) return text;
   return null;
 }
-
 function getAgentId() {
   const p = new URLSearchParams(location.search);
-  return p.get("agent_id") || p.get("agent") || HARDCODED_AGENT_ID || load(STORE_KEY);
+  return p.get("agent_id") || p.get("agent") || load(STORE_KEY) || HARDCODED_AGENT_ID;
 }
-
 function showSetup(msg = "") {
   $("setupErr").textContent = msg;
   $("agentInput").value = load(STORE_KEY) || "";
@@ -186,15 +137,28 @@ $("saveAgent").onclick = () => {
 $("gear").onclick = () => showSetup();
 
 // ---- UI state ----
-function setMode(mode) {
+let mode = "idle";
+function setMode(m) {
+  mode = m;
   document.body.classList.remove("idle", "speaking", "listening");
-  document.body.classList.add(mode);
+  document.body.classList.add(m);
 }
 function setStatus(t) { statusEl.textContent = t; }
 
+// ---- Call timer ----
+let timerId = null, startedAt = 0;
+function startTimer() {
+  startedAt = Date.now();
+  const tick = () => {
+    const s = Math.floor((Date.now() - startedAt) / 1000);
+    setStatus(`${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`);
+  };
+  tick(); timerId = setInterval(tick, 1000);
+}
+function stopTimer() { clearInterval(timerId); timerId = null; }
+
 // ---- Conversation ----
-let conversation = null, connecting = false, rafId = null, wakeLock = null;
-let ConversationClass = null;
+let conversation = null, connecting = false, wakeLock = null, ConversationClass = null;
 
 async function loadSdk() {
   if (ConversationClass) return ConversationClass;
@@ -203,26 +167,16 @@ async function loadSdk() {
   return ConversationClass;
 }
 
-function animateMouth() {
-  let v = 0;
-  try { v = conversation ? conversation.getOutputVolume() : 0; } catch {}
-  const speaking = document.body.classList.contains("speaking");
-  const target = speaking ? 4 + Math.min(1, v * 3) * 18 + (v === 0 ? Math.abs(Math.sin(Date.now() / 110)) * 12 : 0) : 4;
-  const cur = parseFloat(mouth.getAttribute("ry"));
-  mouth.setAttribute("ry", (cur + (target - cur) * 0.35).toFixed(2));
-  rafId = requestAnimationFrame(animateMouth);
-}
-
 async function startCall() {
   const agentId = getAgentId();
   if (!agentId) { showSetup(); return; }
   connecting = true;
   callBtn.className = "btn connecting"; callLabel.textContent = "Calling…";
-  setStatus("Calling the North Pole… 📞");
+  setStatus("Calling…");
   try {
     await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch {
-    resetUi(); setStatus("Santa needs the microphone 🎤 Allow it and try again."); return;
+    resetUi(); setStatus("Allow the microphone 🎤"); return;
   }
   try {
     const Conversation = await loadSdk();
@@ -230,15 +184,12 @@ async function startCall() {
       agentId,
       onConnect: () => {
         connecting = false;
-        callBtn.className = "btn active"; callLabel.textContent = "Bye bye";
-        setMode("speaking"); setStatus("Santa is talking… 🎅");
+        callBtn.className = "btn active"; callLabel.textContent = "End";
+        setMode("speaking"); startTimer();
       },
       onDisconnect: () => { endUi(); },
       onError: (e) => { console.error(e); },
-      onModeChange: ({ mode }) => {
-        if (mode === "speaking") { setMode("speaking"); setStatus("Santa is talking… 🎅"); }
-        else { setMode("listening"); setStatus("Santa is listening… 👂"); }
-      },
+      onModeChange: ({ mode }) => setMode(mode === "speaking" ? "speaking" : "listening"),
     };
     try {
       conversation = await Conversation.startSession({ ...opts, connectionType: "webrtc" });
@@ -247,11 +198,10 @@ async function startCall() {
       conversation = await Conversation.startSession({ ...opts, connectionType: "websocket" });
     }
     try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {}
-    cancelAnimationFrame(rafId); animateMouth();
   } catch (e) {
     console.error(e);
     resetUi();
-    setStatus("Santa's line is busy 😕 Try again soon.");
+    setStatus("Santa's line is busy, try again");
   }
 }
 
@@ -259,49 +209,93 @@ async function endCall() {
   try { await conversation?.endSession(); } catch {}
   endUi();
 }
-
 function resetUi() {
   connecting = false; conversation = null;
   callBtn.className = "btn"; callLabel.textContent = "Call";
-  setMode("idle");
-  cancelAnimationFrame(rafId); mouth.setAttribute("ry", "4");
+  setMode("idle"); stopTimer();
   try { wakeLock?.release(); } catch {} wakeLock = null;
 }
 function endUi() {
   const wasActive = !!conversation;
   resetUi();
-  setStatus(wasActive ? "Bye bye! God Jul! 🎄 Tap to call again" : "Tap the phone to call Santa");
+  setStatus(wasActive ? "Call ended · God Jul! 🎄" : "North Pole");
 }
-
 callBtn.onclick = () => {
   if (connecting) return;
   conversation ? endCall() : startCall();
 };
-
-// Prefetch SDK quietly so the first call is faster
 loadSdk().catch(() => {});
+
+// ---- Orb ----
+const orb = $("orb"), octx = orb.getContext("2d");
+const blobs = [
+  { c: [215, 38, 47],  r: .62, sp: .23, ph: 0,   ox: .22, oy: .18 },  // red
+  { c: [255, 110, 40], r: .58, sp: .31, ph: 2.1, ox: .25, oy: .22 },  // orange
+  { c: [255, 196, 110], r: .45, sp: .19, ph: 4.0, ox: .20, oy: .26 }, // gold
+  { c: [140, 18, 30],  r: .55, sp: .27, ph: 1.2, ox: .28, oy: .20 },  // dark red
+  { c: [255, 235, 205], r: .30, sp: .35, ph: 5.1, ox: .24, oy: .24 }, // highlight
+];
+let t = 0, level = 0, scale = 1;
+function sizeOrb() {
+  const s = orb.getBoundingClientRect().width * devicePixelRatio;
+  orb.width = orb.height = Math.max(1, Math.round(s));
+}
+function drawOrb() {
+  const W = orb.width, R = W / 2;
+  let vol = 0;
+  try {
+    if (conversation) vol = mode === "speaking" ? conversation.getOutputVolume() : conversation.getInputVolume() * 0.6;
+  } catch {}
+  if (mode === "speaking" && vol === 0) vol = 0.25 + Math.abs(Math.sin(Date.now() / 160)) * 0.25;
+  level += (Math.min(1, vol * 2.2) - level) * 0.15;
+  const speed = mode === "idle" ? 0.006 : 0.012 + level * 0.03;
+  t += speed;
+  scale += ((1 + level * 0.08) - scale) * 0.2;
+
+  octx.clearRect(0, 0, W, W);
+  octx.save();
+  octx.translate(R, R); octx.scale(scale * 0.92, scale * 0.92); octx.translate(-R, -R);
+  octx.beginPath(); octx.arc(R, R, R, 0, Math.PI * 2); octx.clip();
+  octx.fillStyle = "#e0482e"; octx.fillRect(0, 0, W, W);
+  octx.filter = `blur(${Math.round(W * 0.06)}px)`;
+  for (const b of blobs) {
+    const x = R + Math.cos(t * b.sp * 6 + b.ph) * W * b.ox;
+    const y = R + Math.sin(t * b.sp * 5 + b.ph * 1.3) * W * b.oy;
+    const g = octx.createRadialGradient(x, y, 0, x, y, W * b.r);
+    g.addColorStop(0, `rgba(${b.c},1)`); g.addColorStop(1, `rgba(${b.c},0)`);
+    octx.fillStyle = g; octx.fillRect(0, 0, W, W);
+  }
+  octx.filter = "none";
+  // soft shading for a 3D feel
+  const sh = octx.createRadialGradient(R * .7, R * .6, R * .1, R, R, R);
+  sh.addColorStop(0, "rgba(255,255,255,.18)"); sh.addColorStop(.7, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.25)");
+  octx.fillStyle = sh; octx.fillRect(0, 0, W, W);
+  octx.restore();
+  requestAnimationFrame(drawOrb);
+}
 
 // ---- Snow ----
 const cv = $("snow"), ctx = cv.getContext("2d");
 let flakes = [];
 function resize() {
   cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
-  flakes = Array.from({ length: Math.round(innerWidth / 6) }, () => ({
+  flakes = Array.from({ length: Math.round(innerWidth / 9) }, () => ({
     x: Math.random() * cv.width, y: Math.random() * cv.height,
-    r: (Math.random() * 2.5 + 1) * devicePixelRatio, s: Math.random() * 0.8 + 0.4, d: Math.random() * Math.PI * 2,
+    r: (Math.random() * 1.8 + .8) * devicePixelRatio, s: Math.random() * .6 + .3, d: Math.random() * Math.PI * 2,
   }));
+  sizeOrb();
 }
 function snow() {
   ctx.clearRect(0, 0, cv.width, cv.height);
-  ctx.fillStyle = "rgba(255,255,255,.85)";
+  ctx.fillStyle = "rgba(255,255,255,.8)";
   for (const f of flakes) {
-    f.y += f.s * devicePixelRatio; f.d += 0.01; f.x += Math.sin(f.d) * 0.5 * devicePixelRatio;
+    f.y += f.s * devicePixelRatio; f.d += .01; f.x += Math.sin(f.d) * .4 * devicePixelRatio;
     if (f.y > cv.height) { f.y = -5; f.x = Math.random() * cv.width; }
     ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
   }
   requestAnimationFrame(snow);
 }
-addEventListener("resize", resize); resize(); snow();
+addEventListener("resize", resize); resize(); snow(); drawOrb();
 
 if (!getAgentId()) showSetup();
 </script>
