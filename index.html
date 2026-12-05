@@ -219,6 +219,7 @@ async function loadSdk() {
   return ConversationClass;
 }
 
+let withVars = true, retried = false;
 async function startCall() {
   const agentId = getAgentId();
   if (!agentId) { showSetup(); return; }
@@ -242,14 +243,18 @@ async function startCall() {
     currentCall = { id: Date.now(), date: new Date().toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), lines: [] };
     const opts = {
       agentId,
-      dynamicVariables,
+      ...(withVars ? { dynamicVariables } : {}),
       onMessage: ({ message, source }) => recordLine(source === "user" ? "Kid" : "Santa", message),
       onConnect: () => {
         connecting = false;
         callBtn.className = "btn active"; callLabel.textContent = "End";
         setMode("speaking"); startTimer(); callStartedAt = Date.now();
       },
-      onDisconnect: (d) => { endUi(describeDisconnect(d)); },
+      onDisconnect: (d) => {
+        const err = describeDisconnect(d);
+        if (err && withVars && !retried) { retried = true; withVars = false; conversation = null; setStatus("Retrying…"); startCall(); return; }
+        endUi(err + (err && !withVars ? " (also without memory)" : ""));
+      },
       onError: (msg, ctx) => { console.error(msg, ctx); lastError = typeof msg === "string" ? msg : (msg?.message || JSON.stringify(msg)); },
       onModeChange: ({ mode }) => setMode(mode === "speaking" ? "speaking" : "listening"),
     };
@@ -292,7 +297,8 @@ function endUi(errText = "") {
 }
 callBtn.onclick = () => {
   if (connecting) return;
-  conversation ? endCall() : startCall();
+  if (conversation) return endCall();
+  withVars = true; retried = false; startCall();
 };
 loadSdk().catch(() => {});
 
