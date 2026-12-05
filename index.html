@@ -95,6 +95,7 @@
     <input id="agentInput" placeholder="https://elevenlabs.io/...agent_id=..." autocomplete="off" autocapitalize="off" spellcheck="false">
     <div class="err" id="setupErr"></div>
     <button id="saveAgent">Spara</button>
+    <button id="clearMemory" style="margin-top:10px;background:#5d6782">Rensa tomtens minne</button>
   </div>
 </div>
 
@@ -135,6 +136,10 @@ $("saveAgent").onclick = () => {
   $("setup").classList.remove("show");
 };
 $("gear").onclick = () => showSetup();
+$("clearMemory").onclick = () => {
+  try { localStorage.removeItem(HISTORY_KEY); localStorage.removeItem("santa_last_greeting"); } catch {}
+  $("setupErr").textContent = "Minnet är rensat."; 
+};
 
 // ---- UI state ----
 let mode = "idle";
@@ -156,6 +161,53 @@ function startTimer() {
   tick(); timerId = setInterval(tick, 1000);
 }
 function stopTimer() { clearInterval(timerId); timerId = null; }
+
+// ---- Santa's memory (stored on this phone) ----
+const HISTORY_KEY = "santa_history";
+const MAX_CALLS = 5, MAX_CHARS = 3500;
+function loadHistory() { try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch { return []; } }
+function saveHistory(h) { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(h.slice(-MAX_CALLS))); } catch {} }
+let currentCall = null;
+function recordLine(who, text) {
+  if (!currentCall || !text) return;
+  currentCall.lines.push(`${who}: ${text.trim()}`);
+  const h = loadHistory().filter((c) => c.id !== currentCall.id);
+  h.push(currentCall); saveHistory(h);
+}
+function previousCallsText() {
+  const h = loadHistory().filter((c) => c.lines.length > 1);
+  if (!h.length) return "No earlier calls. This is the very first call.";
+  let out = h.map((c) => `--- Call on ${c.date} ---\n` + c.lines.join("\n")).join("\n");
+  if (out.length > MAX_CHARS) out = "...(older parts cut)\n" + out.slice(-MAX_CHARS);
+  return out;
+}
+function todayText() {
+  const d = new Date();
+  const day = d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const h = d.getHours();
+  const part = h < 10 ? "morning" : h < 14 ? "midday" : h < 18 ? "afternoon" : "evening";
+  const daysLeft = Math.ceil((new Date(d.getFullYear(), 11, 24) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  return `${day}, ${part}` + (daysLeft > 0 ? `. ${daysLeft} days left until Christmas Eve` : daysLeft === 0 ? ". It is Christmas Eve!" : "");
+}
+const FIRST_GREETINGS = [
+  "Ho ho ho! Hello there! This is Santa Claus, calling all the way from the North Pole! Is that Hayden and Noah I hear?",
+];
+const RETURN_GREETINGS = [
+  "Hello again, Hayden and Noah! It's Santa, calling from the North Pole. I've been thinking about you!",
+  "Well, well, if it isn't my two favorite boys in Sweden! Santa here. How are you today?",
+  "Hello Hayden! Hello Noah! The reindeer told me you were calling. It's so good to hear you again!",
+  "Brr, it's snowy at the North Pole today! Hello Hayden and Noah, it's Santa. Who's there with you?",
+  "Santa speaking! Oh, is that Hayden and Noah again? Mrs. Claus says hello!",
+  "Hello my little friends! It's Santa. The elves are so busy today. What have you been up to?",
+];
+function pickGreeting() {
+  const list = loadHistory().some((c) => c.lines.length > 1) ? RETURN_GREETINGS : FIRST_GREETINGS;
+  let last = null; try { last = localStorage.getItem("santa_last_greeting"); } catch {}
+  let g = list[Math.floor(Math.random() * list.length)];
+  if (list.length > 1) while (g === last) g = list[Math.floor(Math.random() * list.length)];
+  try { localStorage.setItem("santa_last_greeting", g); } catch {}
+  return g;
+}
 
 // ---- Conversation ----
 let conversation = null, connecting = false, wakeLock = null, ConversationClass = null;
@@ -180,8 +232,18 @@ async function startCall() {
   }
   try {
     const Conversation = await loadSdk();
+    const greeting = pickGreeting();
+    const dynamicVariables = {
+      greeting,
+      today: todayText(),
+      previous_calls: previousCallsText(),
+      call_number: String(loadHistory().filter((c) => c.lines.length > 1).length + 1),
+    };
+    currentCall = { id: Date.now(), date: new Date().toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), lines: [] };
     const opts = {
       agentId,
+      dynamicVariables,
+      onMessage: ({ message, source }) => recordLine(source === "user" ? "Kid" : "Santa", message),
       onConnect: () => {
         connecting = false;
         callBtn.className = "btn active"; callLabel.textContent = "End";
